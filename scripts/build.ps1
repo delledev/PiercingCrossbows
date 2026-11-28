@@ -90,15 +90,10 @@ if ($BepInExPath) {
     if (-not $core) {
         $candidateRoots = @($clients) + @($servers)
         if ($env:APPDATA) {
-            foreach ($relative in @('r2modmanPlus-local\Valheim\profiles',
-                    'Thunderstore Mod Manager\DataFolder\Valheim\profiles',
-                    'Thunderstore Mod Manager\Valheim\profiles',
-                    'com.kesomannen.gale\valheim\profiles')) {
-                $profileRoot = Join-Path $env:APPDATA $relative
-                if (Test-Path -LiteralPath $profileRoot -PathType Container) {
-                    $candidateRoots += @(Get-ChildItem -LiteralPath $profileRoot -Directory |
-                        Select-Object -ExpandProperty FullName)
-                }
+            $profileRoot = Join-Path $env:APPDATA 'com.kesomannen.gale\valheim\profiles'
+            if (Test-Path -LiteralPath $profileRoot -PathType Container) {
+                $candidateRoots += @(Get-ChildItem -LiteralPath $profileRoot -Directory |
+                    Select-Object -ExpandProperty FullName)
             }
         }
         $cores = @(foreach ($candidate in $candidateRoots) { Find-Core $candidate })

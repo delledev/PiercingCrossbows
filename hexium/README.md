@@ -13,7 +13,7 @@ I released the source under the MIT License. I probably won't update the mod, so
 
 ## Installation
 
-In Thunderstore Mod Manager or r2modman, select a Valheim profile and install PiercingCrossbows. The manager installs [BepInExPack Valheim](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/v/5.4.2360/) as a dependency. For a downloaded ZIP, use the profile's local mod import option. Start Valheim in modded mode.
+In Gale, select your Valheim profile, install PiercingCrossbows from Hexium, and launch the game in modded mode. [Hexium mod manager guide](https://hexium.gg/mod-manager)
 
 For a manual install, set up BepInExPack Valheim 5.4.2360, then place `plugins/PiercingCrossbows.dll` from this archive in `BepInEx/plugins/PiercingCrossbows/`. Launch the game once to generate `BepInEx/config/com.delle.piercingcrossbows.cfg`. With a mod manager, look under the selected profile's BepInEx directory.
 

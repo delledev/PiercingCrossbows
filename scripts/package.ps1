@@ -4,7 +4,7 @@ param()
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$source = Join-Path $projectRoot 'thunderstore'
+$source = Join-Path $projectRoot 'hexium'
 $dist = Join-Path $projectRoot 'dist'
 $dll = Join-Path $dist 'PiercingCrossbows.dll'
 $metadataFiles = @('manifest.json', 'README.md', 'CHANGELOG.md', 'icon.png')
@@ -22,17 +22,23 @@ $fields = @('name', 'version_number', 'website_url', 'description', 'dependencie
 foreach ($field in $fields) {
     if (-not $manifest.Contains($field)) { throw "Manifest is missing $field." }
 }
-$versionPattern = '(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
+$coreVersionPattern = '(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)'
+$versionPattern = "$coreVersionPattern(?:-(?:alpha|beta|rc)\.[0-9]+)?"
 if ($manifest.name -cne 'PiercingCrossbows' -or
-    $manifest.version_number -isnot [string] -or $manifest.version_number -notmatch "^$versionPattern$" -or
-    $manifest.description -isnot [string] -or [string]::IsNullOrWhiteSpace($manifest.description) -or $manifest.description.Length -gt 250 -or
+    $manifest.version_number -isnot [string] -or $manifest.version_number -cnotmatch "\A$versionPattern\z" -or
+    $manifest.description -isnot [string] -or [string]::IsNullOrWhiteSpace($manifest.description) -or $manifest.description.Length -gt 256 -or
     $manifest.website_url -isnot [string] -or
     ($manifest.website_url -ne '' -and $manifest.website_url -notmatch '^https?://[^\s]+$')) {
     throw 'Manifest name, version, description or website URL is invalid.'
 }
-if ($manifest.dependencies -isnot [array] -or $manifest.dependencies.Count -ne 1 -or
-    $manifest.dependencies[0] -cnotmatch "^denikson-BepInExPack_Valheim-$versionPattern$") {
-    throw 'Expected exactly one versioned denikson-BepInExPack_Valheim dependency.'
+if ($manifest.dependencies -isnot [array]) {
+    throw 'Manifest dependencies must be an array.'
+}
+foreach ($dependency in $manifest.dependencies) {
+    if ($dependency -isnot [string] -or
+        $dependency -cnotmatch "\A[^\s]+-[A-Za-z0-9_]{1,128}-$versionPattern\z") {
+        throw "Dependency must follow TeamName-ModName-Version: $dependency"
+    }
 }
 
 # Read the BepInPlugin attribute directly from ECMA-335 metadata. Packaging needs only the built DLL.
@@ -44,7 +50,8 @@ try {
         $reader = [System.Reflection.Metadata.PEReaderExtensions]::GetMetadataReader($pe)
         $identity = $reader.GetAssemblyDefinition()
         $version = $manifest.version_number
-        if ($reader.GetString($identity.Name) -cne $manifest.name -or $identity.Version.ToString() -cne "$version.0") {
+        $assemblyVersion = ($version -split '-', 2)[0] + '.0'
+        if ($reader.GetString($identity.Name) -cne $manifest.name -or $identity.Version.ToString() -cne $assemblyVersion) {
             throw 'DLL assembly identity does not match manifest.json.'
         }
 
@@ -106,6 +113,10 @@ try {
     $stagedPaths += $stagedDll
     [IO.Compression.ZipFile]::CreateFromDirectory($stagedFiles, $stagedZip, [IO.Compression.CompressionLevel]::Optimal, $false)
 
+    if ((Get-Item -LiteralPath $stagedZip).Length -gt 512MB) {
+        throw 'The ZIP exceeds the Hexium size limit of 512 MB.'
+    }
+
     $archive = [IO.Compression.ZipFile]::OpenRead($stagedZip)
     try {
         $names = @($archive.Entries | ForEach-Object { $_.FullName })
@@ -125,7 +136,7 @@ try {
     } finally { $archive.Dispose() }
 
     Move-Item -LiteralPath $stagedZip -Destination $zip -Force
-    Write-Host "Validated Thunderstore ZIP: $zip"
+    Write-Host "Validated Hexium ZIP: $zip"
 } finally {
     # Clean up only the paths created by this invocation.
     foreach ($file in @($stagedPaths) + @($stagedZip)) {
