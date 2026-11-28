@@ -79,9 +79,11 @@ DebugLogging = false
 
 ## Multiplayer
 
-Install the mod on every player client that should use the features, including the host's client in player-hosted games. The firing client owns the bolt and controls piercing and reload settings. The target's owner still processes the game's damage RPC. A dedicated server install alone will have no effect on client crossbows.
+Install PiercingCrossbows 1.0.2 or a protocol-compatible version on the host or dedicated server and on each joining client. The server sends all six settings before world entry and broadcasts later edits automatically. Servers running this version require compatible clients. With an unmodded server, the mod uses vanilla gameplay.
 
-Settings are local to each client. The mod provides no server enforcement or synchronization. Use an agreed client configuration on private servers that want consistent settings. Client-side checks use the target state available when the bolt hits. A remote peer can reject damage later if that state has changed. Piercing state stays with the firing client after a projectile owner changes. Hosted and dedicated gameplay sessions are untested.
+The host can change the existing Settings controls in ConfigurationManager. On a dedicated server, edit `BepInEx/config/com.delle.piercingcrossbows.cfg` and restart or reload the config. Guests using ConfigurationManager see the same Settings section with read-only server values. Their saved local config is used again when they play locally or host.
+
+The firing peer still owns the bolt, and the target's owner still processes Valheim's damage RPC. Settings synchronization governs compatible clients. It provides no anti-cheat enforcement against modified clients. A remote target can reject a hit if its state changes before the damage RPC arrives. The new owner of a projectile does not inherit its piercing state.
 
 ## Compatibility and limits
 

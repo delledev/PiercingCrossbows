@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $project = Join-Path $projectRoot 'PiercingCrossbows.csproj'
 $gameAssemblies = @('assembly_valheim.dll', 'assembly_utils.dll', 'UnityEngine.dll',
-    'UnityEngine.CoreModule.dll', 'UnityEngine.PhysicsModule.dll', 'UnityEngine.AnimationModule.dll')
+    'UnityEngine.CoreModule.dll', 'UnityEngine.IMGUIModule.dll', 'UnityEngine.PhysicsModule.dll', 'UnityEngine.AnimationModule.dll')
 $coreAssemblies = @('BepInEx.dll', '0Harmony.dll')
 
 function Test-Assemblies([string]$Path, [string[]]$Names) {

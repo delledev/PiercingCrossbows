@@ -44,8 +44,8 @@ internal static class ReloadPatches
         if (!Plugin.ReloadSpeedReady)
             return;
 
-        var settings = Plugin.Settings;
-        float multiplier = settings.Enabled.Value ? settings.ReloadSpeedMultiplier.Value : 1f;
+        var settings = Plugin.CurrentSettings;
+        float multiplier = settings.Enabled ? settings.ReloadSpeedMultiplier : 1f;
         if (___m_actionQueue.Count == 0 || !IsCrossbowReload(___m_actionQueue[0]))
             return;
 
@@ -146,8 +146,8 @@ internal static class ReloadPatches
         if (!Plugin.RunningReloadReady)
             return false;
 
-        var settings = Plugin.Settings;
-        if (!settings.Enabled.Value || !settings.ReloadWhileRunning.Value || player != Player.m_localPlayer)
+        var settings = Plugin.CurrentSettings;
+        if (!settings.Enabled || !settings.ReloadWhileRunning || player != Player.m_localPlayer)
             return false;
 
         queue = Queue(player);

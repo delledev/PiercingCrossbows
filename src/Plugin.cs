@@ -1,6 +1,7 @@
 using System;
 using BepInEx;
 using BepInEx.Logging;
+using BepInEx.Configuration;
 using HarmonyLib;
 
 namespace PiercingCrossbows;
@@ -16,7 +17,9 @@ public sealed class Plugin : BaseUnityPlugin
     internal static bool PiercingReady { get; private set; }
     internal static bool ReloadSpeedReady { get; private set; }
     internal static bool RunningReloadReady { get; private set; }
-    internal static bool DebugEnabled => Settings?.DebugLogging.Value == true;
+    internal static bool ServerSyncReady { get; private set; }
+    internal static SettingsValues CurrentSettings => Settings == null ? SettingsValues.Vanilla : ServerConfiguration.Effective(Settings);
+    internal static bool DebugEnabled => CurrentSettings.DebugLogging;
 
     private void Awake()
     {
@@ -28,7 +31,14 @@ public sealed class Plugin : BaseUnityPlugin
         PiercingReady = Install("piercing", ProjectilePatches.Install);
         ReloadSpeedReady = Install("reload speed", ReloadPatches.InstallSpeed);
         RunningReloadReady = Install("running reload", ReloadPatches.InstallRunning);
+        ServerSyncReady = Install("server settings", ServerConfiguration.Install);
+        Config.SettingChanged += OnSettingChanged;
     }
+
+    private void Update() => ServerConfiguration.PublishChanges();
+
+    private static void OnSettingChanged(object sender, SettingChangedEventArgs change) =>
+        ServerConfiguration.MarkChanged();
 
     private static Harmony ForFeature(string feature) => new Harmony(Guid + "." + feature.Replace(' ', '.'));
 
@@ -67,6 +77,11 @@ public sealed class Plugin : BaseUnityPlugin
 
     private void OnDestroy()
     {
+        Config.SettingChanged -= OnSettingChanged;
+        ServerSyncReady = false;
+        Unpatch("server settings", ForFeature("server settings"));
+        ServerConfiguration.Stop();
+
         bool clearPiercing = PiercingReady;
         bool restoreReloads = ReloadSpeedReady;
         PiercingReady = false;

@@ -39,16 +39,16 @@ internal static class ProjectilePatches
 
         states.Remove(___m_nview);
         long ownerId = ___m_nview.GetZDO().GetOwner();
-        var settings = Plugin.Settings;
-        int amount = settings.PierceAmount.Value;
+        var settings = Plugin.CurrentSettings;
+        int amount = settings.PierceAmount;
         // The direct-hit path has a single recipient. Specialty area and persistent projectiles
         // retain their own vanilla collision semantics.
         bool supported = owner is Player && hitData != null && __instance.m_aoe <= 0f
             && !__instance.m_onlyStopOnTerrain;
-        bool tracking = supported && ___m_nview.IsOwner() && settings.Enabled.Value && amount != 0;
+        bool tracking = supported && ___m_nview.IsOwner() && settings.Enabled && amount != 0;
         if (tracking)
             states.Add(___m_nview, new PiercingState(ownerId, __instance.m_damage, amount,
-                settings.PierceDamageMultiplier.Value));
+                settings.PierceDamageMultiplier));
 
         if (Plugin.DebugEnabled)
             Plugin.Log.LogDebug($"Crossbow projectile {___m_nview.GetZDO().m_uid}, owner {ownerId}, "
@@ -72,7 +72,7 @@ internal static class ProjectilePatches
     private static bool TryGetState(ZNetView view, out PiercingState state)
     {
         state = null;
-        if (!Plugin.PiercingReady || !Plugin.Settings.Enabled.Value || !view || !states.TryGetValue(view, out state))
+        if (!Plugin.PiercingReady || !Plugin.CurrentSettings.Enabled || !view || !states.TryGetValue(view, out state))
             return false;
 
         if (view.IsValid() && view.IsOwner() && view.GetZDO().GetOwner() == state.Owner)

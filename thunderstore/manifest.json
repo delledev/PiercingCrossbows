@@ -1,7 +1,7 @@
 {
   "name": "PiercingCrossbows",
-  "version_number": "1.0.1",
+  "version_number": "1.0.2",
   "website_url": "https://github.com/delledev/PiercingCrossbows",
-  "description": "Give vanilla crossbows configurable bolt piercing, damage per pierce, and faster reloads. Optionally reload while running or sprinting. Vanilla defaults.",
+  "description": "Give vanilla crossbows configurable bolt piercing, damage per pierce, and faster reloads. Optionally reload while running or sprinting. Server-synced settings with vanilla defaults.",
   "dependencies": ["denikson-BepInExPack_Valheim-5.4.2360"]
 }

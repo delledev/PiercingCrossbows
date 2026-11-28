@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Globalization;
+using BepInEx.Bootstrap;
+using UnityEngine;
 using BepInEx.Configuration;
 
 namespace PiercingCrossbows;
@@ -74,13 +77,60 @@ internal sealed class Configuration
         }
     }
 
-    private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+    internal SettingsValues ReadLocal() => new(Enabled.Value, ReloadWhileRunning.Value, ReloadSpeedMultiplier.Value,
+        PierceAmount.Value, PierceDamageMultiplier.Value, DebugLogging.Value);
+
+    internal void ShowServerSettings(SettingsValues? values)
+    {
+        SetDisplay(Enabled, values?.Enabled);
+        SetDisplay(ReloadWhileRunning, values?.ReloadWhileRunning);
+        SetDisplay(ReloadSpeedMultiplier, values?.ReloadSpeedMultiplier);
+        SetDisplay(PierceAmount, values?.PierceAmount);
+        SetDisplay(PierceDamageMultiplier, values?.PierceDamageMultiplier);
+        SetDisplay(DebugLogging, values?.DebugLogging);
+
+        // An open ConfigurationManager window keeps a copy of the tags until its list is rebuilt.
+        const string managerId = "com.bepis.bepinex.configurationmanager";
+        if (!Chainloader.PluginInfos.TryGetValue(managerId, out var info) || !info.Instance)
+            return;
+
+        try
+        {
+            var managerType = info.Instance.GetType();
+            if (managerType.GetProperty("DisplayingWindow")?.GetValue(info.Instance) is true)
+                managerType.GetMethod("BuildSettingList", Type.EmptyTypes)?.Invoke(info.Instance, null);
+        }
+        catch (Exception error)
+        {
+            Plugin.Log?.LogDebug($"Could not refresh ConfigurationManager: {error.Message}");
+        }
+    }
+
+    private static void SetDisplay<T>(ConfigEntry<T> entry, T? serverValue) where T : struct
+    {
+        var tag = (ConfigurationManagerAttributes)entry.Description.Tags[0];
+        tag.ReadOnly = serverValue.HasValue ? true : (bool?)null;
+        tag.HideDefaultButton = tag.ReadOnly;
+        if (!serverValue.HasValue)
+        {
+            tag.CustomDrawer = null;
+            return;
+        }
+
+        string value = Convert.ToString(serverValue.Value, CultureInfo.InvariantCulture);
+        tag.CustomDrawer = _ => GUILayout.Label(value + " (server)");
+    }
+
+    internal static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 
     // ConfigurationManager reads this optional tag by type and field name.
     private sealed class ConfigurationManagerAttributes
     {
         public readonly int? Order;
         public readonly string DispName;
+        public bool? ReadOnly;
+        public bool? HideDefaultButton;
+        public Action<ConfigEntryBase> CustomDrawer;
 
         internal ConfigurationManagerAttributes(int order, string label)
         {

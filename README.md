@@ -29,4 +29,6 @@ The build also accepts `VALHEIM_PATH` and `BEPINEX_PATH` environment variables a
 - `Player.UpdateActionQueue` adjusts the timer of an active crossbow reload from the game's skill-adjusted duration. The mod preserves progress when the multiplier changes.
 - `Player.CheckRun` preserves a qualifying reload when sprinting clears the queue. `Character.UpdateWalking` bypasses the reload's movement slowdown for the same action. Other queue clears, including jumping and dodging, stay on their original paths.
 
+- The multiplayer handshake in `ZNet` checks compatible clients and sends the host's settings through the existing peer connection. Guests use a separate server snapshot, preserving their saved settings.
+
 The Thunderstore package includes only the plugin and release metadata. The source is available under the [MIT License](LICENSE).
