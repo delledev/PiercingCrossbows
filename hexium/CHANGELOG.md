@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3
+
+- Restored Configuration Manager's native toggles, input fields, and reset controls.
+- Added native S/C ownership controls through Conditional Config Sync. Server administrators can change ownership per setting.
+- Requires Conditional Config Sync 1.0.11 or newer and 1.0.3 or a compatible PiercingCrossbows build on both sides of a multiplayer session.
+
 ## 1.0.2
 
 - Host and dedicated server settings now sync automatically on join and after changes.

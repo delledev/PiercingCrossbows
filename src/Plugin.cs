@@ -1,12 +1,13 @@
 using System;
 using BepInEx;
 using BepInEx.Logging;
-using BepInEx.Configuration;
+using ConditionalConfigSync;
 using HarmonyLib;
 
 namespace PiercingCrossbows;
 
 [BepInPlugin(Guid, Name, PluginVersion.Value)]
+[BepInDependency("_shudnal.ConditionalConfigSync", "1.0.11")]
 public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "com.delle.piercingcrossbows";
@@ -17,28 +18,41 @@ public sealed class Plugin : BaseUnityPlugin
     internal static bool PiercingReady { get; private set; }
     internal static bool ReloadSpeedReady { get; private set; }
     internal static bool RunningReloadReady { get; private set; }
-    internal static bool ServerSyncReady { get; private set; }
-    internal static SettingsValues CurrentSettings => Settings == null ? SettingsValues.Vanilla : ServerConfiguration.Effective(Settings);
+    private static ConfigSync sync;
+    internal static SettingsValues CurrentSettings
+    {
+        get
+        {
+            var network = ZNet.instance;
+            if (Settings == null || (!ReferenceEquals(network, null) && !network.IsServer()
+                && sync?.InitialSyncDone != true))
+                return SettingsValues.Vanilla;
+
+            return Settings.Read();
+        }
+    }
     internal static bool DebugEnabled => CurrentSettings.DebugLogging;
 
     private void Awake()
     {
         Log = Logger;
         Settings = new Configuration(Config);
+        sync = new ConfigSync(Guid)
+        {
+            DisplayName = Name,
+            CurrentVersion = PluginVersion.Value,
+            MinimumRequiredVersion = "1.0.3",
+            ModRequired = true,
+            IsLocked = true
+        };
+        Settings.RegisterSync(sync);
         if (DebugEnabled)
             Log.LogDebug($"Initializing {Name} {PluginVersion.Value} on Valheim {Version.GetVersionString()}.");
 
         PiercingReady = Install("piercing", ProjectilePatches.Install);
         ReloadSpeedReady = Install("reload speed", ReloadPatches.InstallSpeed);
         RunningReloadReady = Install("running reload", ReloadPatches.InstallRunning);
-        ServerSyncReady = Install("server settings", ServerConfiguration.Install);
-        Config.SettingChanged += OnSettingChanged;
     }
-
-    private void Update() => ServerConfiguration.PublishChanges();
-
-    private static void OnSettingChanged(object sender, SettingChangedEventArgs change) =>
-        ServerConfiguration.MarkChanged();
 
     private static Harmony ForFeature(string feature) => new Harmony(Guid + "." + feature.Replace(' ', '.'));
 
@@ -77,11 +91,6 @@ public sealed class Plugin : BaseUnityPlugin
 
     private void OnDestroy()
     {
-        Config.SettingChanged -= OnSettingChanged;
-        ServerSyncReady = false;
-        Unpatch("server settings", ForFeature("server settings"));
-        ServerConfiguration.Stop();
-
         bool clearPiercing = PiercingReady;
         bool restoreReloads = ReloadSpeedReady;
         PiercingReady = false;
@@ -95,6 +104,7 @@ public sealed class Plugin : BaseUnityPlugin
         if (clearPiercing)
             ProjectilePatches.Clear();
         Settings = null;
+        sync = null;
         Log = null;
     }
 

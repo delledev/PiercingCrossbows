@@ -15,11 +15,11 @@ I released the source under the MIT License. I probably won't update the mod, so
 
 In Gale, select your Valheim profile, install PiercingCrossbows from Hexium, and launch the game in modded mode. [Hexium mod manager guide](https://hexium.gg/mod-manager)
 
-For a manual install, set up BepInExPack Valheim 5.4.2360, then place `plugins/PiercingCrossbows.dll` from this archive in `BepInEx/plugins/PiercingCrossbows/`. Launch the game once to generate `BepInEx/config/com.delle.piercingcrossbows.cfg`. With a mod manager, look under the selected profile's BepInEx directory.
+For a manual install, set up BepInExPack Valheim 5.4.2360 and Conditional Config Sync 1.0.11 or newer, then place `plugins/PiercingCrossbows.dll` from this archive in `BepInEx/plugins/PiercingCrossbows/`. Launch the game once to generate `BepInEx/config/com.delle.piercingcrossbows.cfg`. With a mod manager, look under the selected profile's BepInEx directory. [Conditional Config Sync on Hexium](https://valheim.hexium.gg/mods/shudnal/ConditionalConfigSync)
 
 ## Configuration
 
-All six options are in one Settings section in the configuration file and in the optional BepInEx ConfigurationManager. The mod imports existing values from the 1.0.0 sections when it first loads. If both locations contain a value, [Settings] takes precedence. For file edits, restart the game or reload the config with a tool that calls BepInEx's config reload. Reload options apply live to active reloads. Piercing amount and damage settings apply to newly fired bolts. The master switch also gates piercing on bolts already in flight.
+All six options are in one Settings section in the configuration file and in the optional Valheim Configuration Manager by shudnal. The mod imports existing values from the 1.0.0 sections when it first loads. If both locations contain a value, [Settings] takes precedence. For file edits, restart the game or reload the config with a tool that calls BepInEx's config reload. Reload options apply live to active reloads. Piercing amount and damage settings apply to newly fired bolts. The master switch also gates piercing on bolts already in flight.
 
 | Setting | Default | Accepted values and examples |
 | --- | --- | --- |
@@ -79,9 +79,10 @@ DebugLogging = false
 
 ## Multiplayer
 
-Install PiercingCrossbows 1.0.2 or a protocol-compatible version on the host or dedicated server and on each joining client. The server sends all six settings before world entry and broadcasts later edits automatically. Servers running this version require compatible clients. With an unmodded server, the mod uses vanilla gameplay.
+Install PiercingCrossbows 1.0.3 or a compatible newer build and Conditional Config Sync 1.0.11 or newer on the host or dedicated server and on each joining client. The 1.0.3 sync protocol requires a compatible modded server and cannot sync with PiercingCrossbows 1.0.2.
 
-The host can change the existing Settings controls in ConfigurationManager. On a dedicated server, edit `BepInEx/config/com.delle.piercingcrossbows.cfg` and restart or reload the config. Guests using ConfigurationManager see the same Settings section with read-only server values. Their saved local config is used again when they play locally or host.
+All six entries are server-controlled by default. In shudnal's Valheim Configuration Manager, the host or a server administrator can click an entry's **S** to switch it to client control, or click **C** to restore server control. Server-controlled entries are read-only for ordinary clients. A client-controlled entry uses each player's own saved value. For a dedicated server, you can also edit the server's `BepInEx/config/com.delle.piercingcrossbows.cfg` and restart or reload the configuration. [Valheim Configuration Manager](https://github.com/shudnal/ConfigurationManager)
+
 
 The firing peer still owns the bolt, and the target's owner still processes Valheim's damage RPC. Settings synchronization governs compatible clients. It provides no anti-cheat enforcement against modified clients. A remote target can reject a hit if its state changes before the damage RPC arrives. The new owner of a projectile does not inherit its piercing state.
 

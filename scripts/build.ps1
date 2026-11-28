@@ -2,6 +2,7 @@
 param(
     [string]$ValheimPath = $env:VALHEIM_PATH,
     [string]$BepInExPath = $env:BEPINEX_PATH,
+    [string]$ConditionalConfigSyncPath = $env:CONDITIONAL_CONFIG_SYNC_PATH,
     [string]$DotnetPath
 )
 
@@ -9,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $project = Join-Path $projectRoot 'PiercingCrossbows.csproj'
 $gameAssemblies = @('assembly_valheim.dll', 'assembly_utils.dll', 'UnityEngine.dll',
-    'UnityEngine.CoreModule.dll', 'UnityEngine.IMGUIModule.dll', 'UnityEngine.PhysicsModule.dll', 'UnityEngine.AnimationModule.dll')
+    'UnityEngine.CoreModule.dll', 'UnityEngine.PhysicsModule.dll', 'UnityEngine.AnimationModule.dll')
 $coreAssemblies = @('BepInEx.dll', '0Harmony.dll')
 
 function Test-Assemblies([string]$Path, [string[]]$Names) {
@@ -107,6 +108,23 @@ if (-not $core) {
 $bepVersion = [Reflection.AssemblyName]::GetAssemblyName((Join-Path $core 'BepInEx.dll')).Version
 if ($bepVersion.Major -ne 5) { throw "Expected BepInEx 5, found $bepVersion in $core." }
 
+if (-not $ConditionalConfigSyncPath) {
+    $plugins = Join-Path (Split-Path -Parent $core) 'plugins'
+    if (Test-Path -LiteralPath $plugins -PathType Container) {
+        $ConditionalConfigSyncPath = Get-ChildItem -LiteralPath $plugins -Filter 'ConditionalConfigSync.dll' -File -Recurse |
+            Sort-Object { $_.VersionInfo.FileVersionRaw } -Descending |
+            Select-Object -First 1 -ExpandProperty FullName
+    }
+}
+if (-not $ConditionalConfigSyncPath -or -not (Test-Path -LiteralPath $ConditionalConfigSyncPath -PathType Leaf)) {
+    throw 'Could not locate ConditionalConfigSync.dll. Pass -ConditionalConfigSyncPath with the installed DLL path.'
+}
+$ConditionalConfigSyncPath = (Resolve-Path -LiteralPath $ConditionalConfigSyncPath).Path
+$syncVersion = (Get-Item -LiteralPath $ConditionalConfigSyncPath).VersionInfo.FileVersionRaw
+if ($syncVersion -lt [version]'1.0.11') {
+    throw "Conditional Config Sync 1.0.11 or newer is required. Found $syncVersion."
+}
+
 if (-not $DotnetPath) {
     $localSdk = Join-Path $projectRoot '.local\dotnet\dotnet.exe'
     $DotnetPath = if (Test-Path -LiteralPath $localSdk -PathType Leaf) { $localSdk } else { 'dotnet' }
@@ -120,7 +138,8 @@ if ($LASTEXITCODE -ne 0 -or "$sdk" -notmatch '^([0-9]+)\.' -or [int]$Matches[1] 
 Write-Host "Valheim managed assemblies: $managed"
 Write-Host "BepInEx $bepVersion core: $core"
 Write-Host "Build SDK: $sdk"
-$properties = @("-p:ValheimManaged=$managed", "-p:BepInExCore=$core")
+Write-Host "Conditional Config Sync: $ConditionalConfigSyncPath"
+$properties = @("-p:ValheimManaged=$managed", "-p:BepInExCore=$core", "-p:ConditionalConfigSyncPath=$ConditionalConfigSyncPath")
 & $DotnetPath restore $project @properties
 if ($LASTEXITCODE -ne 0) { throw "Restore failed with exit code $LASTEXITCODE." }
 & $DotnetPath build $project --configuration Release --no-restore @properties
