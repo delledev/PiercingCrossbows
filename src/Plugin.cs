@@ -41,7 +41,7 @@ public sealed class Plugin : BaseUnityPlugin
         {
             DisplayName = Name,
             CurrentVersion = PluginVersion.Value,
-            MinimumRequiredVersion = "1.0.3",
+            MinimumRequiredVersion = "1.0.0",
             ModRequired = true,
             IsLocked = true
         };

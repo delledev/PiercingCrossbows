@@ -1,6 +1,6 @@
 # PiercingCrossbows
 
-A BepInEx 5 and Harmony mod for Valheim. See the player documentation for features, configuration, and multiplayer limits. [Player documentation](hexium/README.md)
+A BepInEx 5 and Harmony mod for Valheim by **delledev**. See the player documentation for features, configuration, and multiplayer limits. [Player documentation](hexium/README.md)
 
 ## Maintenance
 
@@ -25,7 +25,7 @@ The build accepts the `VALHEIM_PATH`, `BEPINEX_PATH`, and `CONDITIONAL_CONFIG_SY
 
 ## Publishing on Hexium
 
-Upload the versioned ZIP from `dist/` under Valheim and select installation on **both client and server**. Hexium assumes BepInExPack Valheim. The manifest declares Conditional Config Sync, and Valheim Configuration Manager is optional. [Hexium packaging guide](https://hexium.gg/packaging)
+Upload the versioned ZIP from `dist/` under Valheim as **delledev** and select installation on **both client and server**. Hexium assumes BepInExPack Valheim. The manifest declares Conditional Config Sync, and Valheim Configuration Manager is optional. [Hexium packaging guide](https://hexium.gg/packaging)
 
 ## Implementation
 

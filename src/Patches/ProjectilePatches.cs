@@ -45,14 +45,15 @@ internal static class ProjectilePatches
         // retain their own vanilla collision semantics.
         bool supported = owner is Player && hitData != null && __instance.m_aoe <= 0f
             && !__instance.m_onlyStopOnTerrain;
-        bool tracking = supported && ___m_nview.IsOwner() && settings.Enabled && amount != 0;
+        bool tracking = supported && ___m_nview.IsOwner() && settings.Enabled
+            && (amount != 0 || settings.FlatDamageMultiplier != 1f);
         if (tracking)
             states.Add(___m_nview, new PiercingState(ownerId, __instance.m_damage, amount,
-                settings.PierceDamageMultiplier));
+                settings.FlatDamageMultiplier, settings.PierceDamageMultiplier));
 
         if (Plugin.DebugEnabled)
             Plugin.Log.LogDebug($"Crossbow projectile {___m_nview.GetZDO().m_uid}, owner {ownerId}, "
-                + $"local authority {___m_nview.IsOwner()}, piercing active {tracking}.");
+                + $"local authority {___m_nview.IsOwner()}, damage scaling or piercing active {tracking}.");
     }
 
     private static void ForgetView(ZNetView __instance) => states.Remove(__instance);
@@ -79,25 +80,29 @@ internal static class ProjectilePatches
             return true;
 
         if (Plugin.DebugEnabled)
-            Plugin.Log.LogDebug($"Stopped piercing for a bolt after loss of authority (owner {state.Owner}).");
+            Plugin.Log.LogDebug($"Stopped modifying a bolt after loss of authority (owner {state.Owner}).");
         states.Remove(view);
         return false;
     }
 
     private static bool DamageAndCheckContinuation(IDestructible receiver, HitData hit, Projectile projectile)
     {
-        if (receiver is not Character target || !TryGetState(GetView(projectile), out var state)
-            || !IsEligible(target, hit, projectile))
+        if (!TryGetState(GetView(projectile), out var state))
         {
             receiver.Damage(hit);
             return false;
         }
 
-        var id = target.GetZDOID();
-        float scale = state.ScaleDamage(hit);
-        // This call still picks the weak spot and routes RPC_Damage to the target's owner.
+        var target = receiver as Character;
+        bool eligible = state.CanPierce && target && IsEligible(target, hit, projectile);
+        var id = eligible ? target.GetZDOID() : ZDOID.None;
+        float scale = state.ScaleDamage(hit, eligible);
+        // The game still picks the weak spot and routes RPC_Damage to the target's owner.
         // Sender-side eligibility is the closest available signal for a remote target.
         receiver.Damage(hit);
+        if (!eligible)
+            return false;
+
         bool continues = state.RecordHit(id);
         if (Plugin.DebugEnabled)
             Plugin.Log.LogDebug($"Crossbow hit {state.HitCount} on {id}, multiplier {scale:G6}, "

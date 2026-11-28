@@ -13,6 +13,7 @@ internal sealed class Configuration
     internal readonly ConfigEntry<bool> Enabled;
     internal readonly ConfigEntry<bool> ReloadWhileRunning;
     internal readonly ConfigEntry<float> ReloadSpeedMultiplier;
+    internal readonly ConfigEntry<float> FlatDamageMultiplier;
     internal readonly ConfigEntry<int> PierceAmount;
     internal readonly ConfigEntry<float> PierceDamageMultiplier;
     internal readonly ConfigEntry<bool> DebugLogging;
@@ -37,6 +38,9 @@ internal sealed class Configuration
             ReloadSpeedMultiplier = Bind("Reloading", nameof(ReloadSpeedMultiplier), 1f, 40, "Reload speed multiplier",
                 "A finite number greater than zero. Divides the skill-adjusted reload duration. 1 is vanilla, 2 is twice as fast and 0.5 is half as fast. Invalid values reset to 1.",
                 new ValidValue<float>(1f, value => IsFinite(value) && value > 0f));
+            FlatDamageMultiplier = Bind(null, nameof(FlatDamageMultiplier), 1f, 35, "Flat damage multiplier",
+                "A finite number of zero or greater. Scales all direct crossbow bolt hits, including the first hit and shots without piercing. 1 is vanilla and 0 removes direct bolt damage. Invalid values reset to 1.",
+                new ValidValue<float>(1f, value => IsFinite(value) && value >= 0f));
             PierceAmount = Bind("Piercing", nameof(PierceAmount), 0, 30, "Additional enemies pierced",
                 "Number of additional enemies a new bolt can hit. -1 is unlimited, 0 is vanilla, and 1 allows two hits total. Values below -1 reset to 0.",
                 new ValidValue<int>(0, value => value >= -1));
@@ -58,13 +62,13 @@ internal sealed class Configuration
             string description, AcceptableValueBase validValues = null)
         {
             var definition = new ConfigDefinition(Section, key);
-            var legacy = new ConfigDefinition(oldSection, key);
+            var legacy = oldSection == null ? null : new ConfigDefinition(oldSection, key);
             bool hasCurrent = file.TryGetEntry(definition, out ConfigEntry<T> _) ||
                 (orphaned?.ContainsKey(definition) ?? false);
             var entry = file.Bind(definition, defaultValue, new ConfigDescription(description, validValues,
                 new ConfigurationManagerAttributes(order, label)));
 
-            if (orphaned != null && orphaned.TryGetValue(legacy, out var previous))
+            if (legacy != null && orphaned != null && orphaned.TryGetValue(legacy, out var previous))
             {
                 if (!hasCurrent)
                     entry.SetSerializedValue(previous);
@@ -76,13 +80,14 @@ internal sealed class Configuration
     }
 
     internal SettingsValues Read() => new(Enabled.Value, ReloadWhileRunning.Value, ReloadSpeedMultiplier.Value,
-        PierceAmount.Value, PierceDamageMultiplier.Value, DebugLogging.Value);
+        FlatDamageMultiplier.Value, PierceAmount.Value, PierceDamageMultiplier.Value, DebugLogging.Value);
 
     internal void RegisterSync(ConfigSync sync)
     {
         sync.AddConfigEntry(Enabled, ConfigSyncMode.Conditional, serverControlledByDefault: true);
         sync.AddConfigEntry(ReloadWhileRunning, ConfigSyncMode.Conditional, serverControlledByDefault: true);
         sync.AddConfigEntry(ReloadSpeedMultiplier, ConfigSyncMode.Conditional, serverControlledByDefault: true);
+        sync.AddConfigEntry(FlatDamageMultiplier, ConfigSyncMode.Conditional, serverControlledByDefault: true);
         sync.AddConfigEntry(PierceAmount, ConfigSyncMode.Conditional, serverControlledByDefault: true);
         sync.AddConfigEntry(PierceDamageMultiplier, ConfigSyncMode.Conditional, serverControlledByDefault: true);
         sync.AddConfigEntry(DebugLogging, ConfigSyncMode.Conditional, serverControlledByDefault: true);

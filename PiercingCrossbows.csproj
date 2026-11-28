@@ -2,9 +2,10 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
-    <Version>1.0.3</Version>
+    <Version>1.0.0</Version>
     <AssemblyName>PiercingCrossbows</AssemblyName>
-    <Authors>Delle</Authors>
+    <Authors>delledev</Authors>
+    <Company>delledev</Company>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <DebugType>none</DebugType>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>

@@ -6,21 +6,23 @@ namespace PiercingCrossbows;
 internal sealed class PiercingState
 {
     private const double MaximumScaledTotal = 1e15;
-    private readonly HashSet<ZDOID> targets = new();
-    private readonly HitData.DamageTypes originalDamage;
+    private readonly HashSet<ZDOID> targets;
+    private readonly float flatMultiplier;
     private readonly double maximumMultiplier;
     private readonly float multiplierPerHit;
     private int remainingPenetrations;
 
     internal long Owner { get; }
-    internal int HitCount => targets.Count;
+    internal bool CanPierce => targets != null;
+    internal int HitCount => targets?.Count ?? 0;
     internal int Remaining => remainingPenetrations;
 
-    internal PiercingState(long owner, HitData.DamageTypes damage, int amount, float multiplier)
+    internal PiercingState(long owner, HitData.DamageTypes damage, int amount, float flatMultiplier, float multiplierPerHit)
     {
         Owner = owner;
-        originalDamage = damage;
-        multiplierPerHit = multiplier;
+        targets = amount == 0 ? null : new HashSet<ZDOID>();
+        this.flatMultiplier = flatMultiplier;
+        this.multiplierPerHit = multiplierPerHit;
         remainingPenetrations = amount;
 
         // Bound the sum of absolute damage components with room for vanilla damage modifiers.
@@ -35,15 +37,16 @@ internal sealed class PiercingState
 
     internal bool HasHit(ZDOID target) => targets.Contains(target);
 
-    internal float ScaleDamage(HitData hit)
+    internal float ScaleDamage(HitData hit, bool applyPierceMultiplier)
     {
-        if (HitCount == 0 || multiplierPerHit == 1f)
+        int previousHits = applyPierceMultiplier ? HitCount : 0;
+        double multiplier = flatMultiplier == 0f ? 0d : flatMultiplier * Math.Pow(multiplierPerHit, previousHits);
+        if (multiplier == 1d)
             return 1f;
 
-        float factor = (float)Math.Min(Math.Pow(multiplierPerHit, HitCount), maximumMultiplier);
-        var damage = originalDamage;
-        damage.Modify(factor);
-        hit.m_damage = damage;
+        float factor = (float)Math.Min(multiplier, maximumMultiplier);
+        // Each direct impact gets a fresh copy of vanilla damage, which may be zero for friendly fire.
+        hit.m_damage.Modify(factor);
         return factor;
     }
 
